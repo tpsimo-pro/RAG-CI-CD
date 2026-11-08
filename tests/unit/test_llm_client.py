@@ -500,3 +500,75 @@ class TestSemRecuperacao:
             settings.return_value.llm_temperature = 0.0
             client = LLMClient()
         assert "{retrieved_chunks}" in client._review_template
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Testes: registro de chamadas e modo de raciocínio
+# ══════════════════════════════════════════════════════════════════════════════
+
+
+class TestRegistroDeChamadas:
+    def _resposta(self, finish_reason="stop", completion_tokens=120):
+        message = MagicMock()
+        message.content = '{"violations": []}'
+        message.reasoning = None
+        choice = MagicMock()
+        choice.message = message
+        choice.finish_reason = finish_reason
+        response = MagicMock()
+        response.choices = [choice]
+        response.usage.prompt_tokens = 800
+        response.usage.completion_tokens = completion_tokens
+        return response
+
+    def test_registra_finish_reason_e_tokens(self):
+        client = make_llm_client()
+        mock_api = MagicMock()
+        mock_api.chat.completions.create.return_value = self._resposta("length", 900)
+        client._client = mock_api
+        ctx = MagicMock()
+        ctx.file_diff.filename = "app/x.py"
+        ctx.file_diff.added_lines = ["x = 1"]
+        ctx.chunks = []
+        client.review(ctx)
+        assert len(client.call_log) == 1
+        entrada = client.call_log[0]
+        assert entrada["filename"] == "app/x.py"
+        assert entrada["finish_reason"] == "length"
+        assert entrada["completion_tokens"] == 900
+        assert entrada["has_reasoning_field"] is False
+        assert entrada["think_tag_in_content"] is False
+
+    def test_grava_jsonl_quando_ha_caminho(self, tmp_path):
+        client = make_llm_client()
+        client._call_log_path = tmp_path / "log" / "chamadas.jsonl"
+        mock_api = MagicMock()
+        mock_api.chat.completions.create.return_value = self._resposta()
+        client._client = mock_api
+        ctx = MagicMock()
+        ctx.file_diff.filename = "a.py"
+        ctx.file_diff.added_lines = ["y = 2"]
+        ctx.chunks = []
+        client.review(ctx)
+        linhas = client._call_log_path.read_text(encoding="utf-8").splitlines()
+        assert len(linhas) == 1
+        assert json.loads(linhas[0])["filename"] == "a.py"
+
+    def test_reasoning_effort_vai_em_extra_body(self):
+        client = make_llm_client()
+        client._reasoning_effort = "none"
+        mock_api = MagicMock()
+        mock_api.chat.completions.create.return_value = self._resposta()
+        client._client = mock_api
+        client._call_api("msg")
+        kwargs = mock_api.chat.completions.create.call_args.kwargs
+        assert kwargs["extra_body"] == {"reasoning_effort": "none"}
+
+    def test_sem_reasoning_effort_nao_envia_parametro(self):
+        client = make_llm_client()
+        mock_api = MagicMock()
+        mock_api.chat.completions.create.return_value = self._resposta()
+        client._client = mock_api
+        client._call_api("msg")
+        kwargs = mock_api.chat.completions.create.call_args.kwargs
+        assert "extra_body" not in kwargs

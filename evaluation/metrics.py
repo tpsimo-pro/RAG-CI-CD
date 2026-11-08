@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from evaluation.dataset.norms import FAMILIAS
+from evaluation.guia_ficticio.catalogo import FAMILIAS as FAMILIAS_ACME
 
 # ── Metas do TCC (§15.3 do planejamento) ────────────────────────────────────
 
@@ -43,7 +44,7 @@ TARGET_F1 = 0.67
 # A citação (`norm_reference`) vem do contexto `[Fonte: ... | Seção: ...]`
 # montado a partir de `docs/style_guides/pep-0008.md`, então cita seções da
 # PEP 8 em inglês. O padrão de cada família (regra) vem do catálogo de normas.
-_NORM_PATTERN_POR_REGRA = FAMILIAS
+_NORM_PATTERN_POR_REGRA = {**FAMILIAS, **FAMILIAS_ACME}
 
 
 def cites_norm_of(regra: str | None, norm_reference: str | None) -> bool:
