@@ -1,0 +1,707 @@
+{
+  "resumo": {
+    "arquivos": 29,
+    "arquivos_sem_contexto": 0,
+    "arquivos_com_violacao_sem_contexto": 0,
+    "arquivos_com_violacao": 23,
+    "linhas_positivas": 91,
+    "linhas_com_regra_no_contexto": 63,
+    "fracao_regra_no_contexto": 0.6923,
+    "chunks_por_arquivo_medio": 8.0
+  },
+  "arquivos": [
+    {
+      "pr_id": "PR-001",
+      "filename": "cobranca/retentativa.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-002",
+      "filename": "infra/ambiente.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-002",
+      "filename": "infra/rotulos.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-003",
+      "filename": "frete/calculo.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-004",
+      "filename": "tarefas/fila.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-005",
+      "filename": "catalogo/precos.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-005",
+      "filename": "catalogo/descontos.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-006",
+      "filename": "estoque/saldo.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-007",
+      "filename": "agenda/turnos.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-007",
+      "filename": "agenda/avisos.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-008",
+      "filename": "pagamentos/estorno.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-009",
+      "filename": "relatorios/resumo.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-010",
+      "filename": "sessao/cache.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-010",
+      "filename": "sessao/limpeza.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-011",
+      "filename": "alertas/regras.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-012",
+      "filename": "entrega/rotas.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-012",
+      "filename": "entrega/tarifas.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-013",
+      "filename": "reserva/janela.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-014",
+      "filename": "auditoria/trilha.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-014",
+      "filename": "auditoria/filtros.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-015",
+      "filename": "cupons/validacao.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-015",
+      "filename": "contratos/vigencia.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-016",
+      "filename": "recibos/conciliacao.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-017",
+      "filename": "utilitarios/formatos.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-017",
+      "filename": "utilitarios/limites.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-018",
+      "filename": "textos/normalizar.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-019",
+      "filename": "filiais/consulta.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-019",
+      "filename": "filiais/sincronia.py",
+      "n_chunks": 8
+    },
+    {
+      "pr_id": "PR-020",
+      "filename": "fornecedores/cadastro.py",
+      "n_chunks": 8
+    }
+  ],
+  "linhas": [
+    {
+      "pr_id": "PR-001",
+      "filename": "cobranca/retentativa.py",
+      "sub_regra": "cabecalho_modulo",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-001",
+      "filename": "cobranca/retentativa.py",
+      "sub_regra": "sufixo_classe",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-001",
+      "filename": "cobranca/retentativa.py",
+      "sub_regra": "prefixo_funcao",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-001",
+      "filename": "cobranca/retentativa.py",
+      "sub_regra": "proibido_sleep",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-001",
+      "filename": "cobranca/retentativa.py",
+      "sub_regra": "except_registro",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-002",
+      "filename": "infra/ambiente.py",
+      "sub_regra": "cabecalho_modulo",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-002",
+      "filename": "infra/ambiente.py",
+      "sub_regra": "proibido_getenv",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-002",
+      "filename": "infra/ambiente.py",
+      "sub_regra": "prefixo_constante",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-002",
+      "filename": "infra/ambiente.py",
+      "sub_regra": "fstring_proibida",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-002",
+      "filename": "infra/rotulos.py",
+      "sub_regra": "cabecalho_modulo",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-002",
+      "filename": "infra/rotulos.py",
+      "sub_regra": "prefixo_booleano",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-002",
+      "filename": "infra/rotulos.py",
+      "sub_regra": "excecao_heranca",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-003",
+      "filename": "frete/calculo.py",
+      "sub_regra": "max_parametros",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-003",
+      "filename": "frete/calculo.py",
+      "sub_regra": "max_linhas_funcao",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-003",
+      "filename": "frete/calculo.py",
+      "sub_regra": "comentario_pend",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-004",
+      "filename": "tarefas/fila.py",
+      "sub_regra": "cabecalho_modulo",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-004",
+      "filename": "tarefas/fila.py",
+      "sub_regra": "docstring_aspas",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-004",
+      "filename": "tarefas/fila.py",
+      "sub_regra": "import_acme_core",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-004",
+      "filename": "tarefas/fila.py",
+      "sub_regra": "prefixo_laco",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-005",
+      "filename": "catalogo/precos.py",
+      "sub_regra": "cabecalho_modulo",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-005",
+      "filename": "catalogo/precos.py",
+      "sub_regra": "linha_93",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-005",
+      "filename": "catalogo/precos.py",
+      "sub_regra": "max_returns",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-005",
+      "filename": "catalogo/precos.py",
+      "sub_regra": "sufixo_classe",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-005",
+      "filename": "catalogo/descontos.py",
+      "sub_regra": "prefixo_funcao",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-005",
+      "filename": "catalogo/descontos.py",
+      "sub_regra": "proibido_getenv",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-006",
+      "filename": "estoque/saldo.py",
+      "sub_regra": "prefixo_booleano",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-006",
+      "filename": "estoque/saldo.py",
+      "sub_regra": "prefixo_constante",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-006",
+      "filename": "estoque/saldo.py",
+      "sub_regra": "except_registro",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-006",
+      "filename": "estoque/saldo.py",
+      "sub_regra": "linha_93",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-007",
+      "filename": "agenda/turnos.py",
+      "sub_regra": "prefixo_funcao",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-007",
+      "filename": "agenda/turnos.py",
+      "sub_regra": "docstring_aspas",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-007",
+      "filename": "agenda/turnos.py",
+      "sub_regra": "fstring_proibida",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-007",
+      "filename": "agenda/turnos.py",
+      "sub_regra": "max_parametros",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-007",
+      "filename": "agenda/avisos.py",
+      "sub_regra": "comentario_pend",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-007",
+      "filename": "agenda/avisos.py",
+      "sub_regra": "proibido_sleep",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-008",
+      "filename": "pagamentos/estorno.py",
+      "sub_regra": "import_acme_core",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-008",
+      "filename": "pagamentos/estorno.py",
+      "sub_regra": "excecao_heranca",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-008",
+      "filename": "pagamentos/estorno.py",
+      "sub_regra": "sufixo_classe",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-009",
+      "filename": "relatorios/resumo.py",
+      "sub_regra": "max_linhas_funcao",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-009",
+      "filename": "relatorios/resumo.py",
+      "sub_regra": "prefixo_laco",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-009",
+      "filename": "relatorios/resumo.py",
+      "sub_regra": "linha_93",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-010",
+      "filename": "sessao/cache.py",
+      "sub_regra": "prefixo_constante",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-010",
+      "filename": "sessao/cache.py",
+      "sub_regra": "except_registro",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-010",
+      "filename": "sessao/cache.py",
+      "sub_regra": "docstring_aspas",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-010",
+      "filename": "sessao/cache.py",
+      "sub_regra": "max_parametros",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-010",
+      "filename": "sessao/limpeza.py",
+      "sub_regra": "proibido_sleep",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-010",
+      "filename": "sessao/limpeza.py",
+      "sub_regra": "comentario_pend",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-011",
+      "filename": "alertas/regras.py",
+      "sub_regra": "prefixo_booleano",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-011",
+      "filename": "alertas/regras.py",
+      "sub_regra": "max_returns",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-011",
+      "filename": "alertas/regras.py",
+      "sub_regra": "max_returns",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-011",
+      "filename": "alertas/regras.py",
+      "sub_regra": "fstring_proibida",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-012",
+      "filename": "entrega/rotas.py",
+      "sub_regra": "import_acme_core",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-012",
+      "filename": "entrega/rotas.py",
+      "sub_regra": "sufixo_classe",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-012",
+      "filename": "entrega/rotas.py",
+      "sub_regra": "prefixo_laco",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-012",
+      "filename": "entrega/rotas.py",
+      "sub_regra": "max_linhas_funcao",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-012",
+      "filename": "entrega/rotas.py",
+      "sub_regra": "proibido_getenv",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-012",
+      "filename": "entrega/rotas.py",
+      "sub_regra": "excecao_heranca",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-012",
+      "filename": "entrega/tarifas.py",
+      "sub_regra": "max_returns",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-012",
+      "filename": "entrega/tarifas.py",
+      "sub_regra": "except_registro",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-012",
+      "filename": "entrega/tarifas.py",
+      "sub_regra": "docstring_aspas",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-013",
+      "filename": "reserva/janela.py",
+      "sub_regra": "prefixo_funcao",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-013",
+      "filename": "reserva/janela.py",
+      "sub_regra": "prefixo_booleano",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-013",
+      "filename": "reserva/janela.py",
+      "sub_regra": "max_linhas_funcao",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-013",
+      "filename": "reserva/janela.py",
+      "sub_regra": "fstring_proibida",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-013",
+      "filename": "reserva/janela.py",
+      "sub_regra": "proibido_sleep",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-013",
+      "filename": "reserva/janela.py",
+      "sub_regra": "linha_93",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-014",
+      "filename": "auditoria/trilha.py",
+      "sub_regra": "import_acme_core",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-014",
+      "filename": "auditoria/trilha.py",
+      "sub_regra": "sufixo_classe",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-014",
+      "filename": "auditoria/trilha.py",
+      "sub_regra": "prefixo_constante",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-014",
+      "filename": "auditoria/trilha.py",
+      "sub_regra": "max_returns",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-014",
+      "filename": "auditoria/trilha.py",
+      "sub_regra": "proibido_getenv",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-014",
+      "filename": "auditoria/trilha.py",
+      "sub_regra": "comentario_pend",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-014",
+      "filename": "auditoria/filtros.py",
+      "sub_regra": "prefixo_laco",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-014",
+      "filename": "auditoria/filtros.py",
+      "sub_regra": "excecao_heranca",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-014",
+      "filename": "auditoria/filtros.py",
+      "sub_regra": "max_parametros",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-015",
+      "filename": "cupons/validacao.py",
+      "sub_regra": "prefixo_funcao",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-015",
+      "filename": "cupons/validacao.py",
+      "sub_regra": "prefixo_booleano",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-015",
+      "filename": "cupons/validacao.py",
+      "sub_regra": "prefixo_constante",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-015",
+      "filename": "cupons/validacao.py",
+      "sub_regra": "fstring_proibida",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-015",
+      "filename": "cupons/validacao.py",
+      "sub_regra": "proibido_sleep",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-015",
+      "filename": "contratos/vigencia.py",
+      "sub_regra": "max_parametros",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-015",
+      "filename": "contratos/vigencia.py",
+      "sub_regra": "proibido_getenv",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-015",
+      "filename": "contratos/vigencia.py",
+      "sub_regra": "except_registro",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-015",
+      "filename": "contratos/vigencia.py",
+      "sub_regra": "comentario_pend",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-015",
+      "filename": "contratos/vigencia.py",
+      "sub_regra": "linha_93",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-016",
+      "filename": "recibos/conciliacao.py",
+      "sub_regra": "import_acme_core",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-016",
+      "filename": "recibos/conciliacao.py",
+      "sub_regra": "prefixo_laco",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-016",
+      "filename": "recibos/conciliacao.py",
+      "sub_regra": "max_linhas_funcao",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-016",
+      "filename": "recibos/conciliacao.py",
+      "sub_regra": "max_returns",
+      "regra_no_contexto": true
+    },
+    {
+      "pr_id": "PR-016",
+      "filename": "recibos/conciliacao.py",
+      "sub_regra": "excecao_heranca",
+      "regra_no_contexto": false
+    },
+    {
+      "pr_id": "PR-016",
+      "filename": "recibos/conciliacao.py",
+      "sub_regra": "docstring_aspas",
+      "regra_no_contexto": false
+    }
+  ]
+}

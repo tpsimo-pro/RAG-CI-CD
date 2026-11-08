@@ -310,6 +310,172 @@ arquivos do conjunto ainda não versionados. A data é comprovável por
 terceiros apenas depois de um commit com tag (por exemplo
 `teste-real-congelado`) ou de envio dos hashes à orientadora.
 
+## Resultados (2026-11-07)
+
+### Braço sem contexto
+
+Primeira execução do sistema sobre o conjunto congelado (hash do
+`test_dataset.json` conferido antes: `1fd89140...6537`). 24 PRs, 33 arquivos,
+784 linhas na matriz (887 menos as `ambiguo` e `fora_catalogo`), 65 positivas.
+`qwen/qwen3.8-27b`, temperatura 0, `max_tokens` 900, prompt neutro, uma
+repetição, uma chamada por arquivo (33 chamadas). Nenhum 429. Nenhum prompt,
+regra, rótulo ou métrica foi alterado.
+
+| Métrica | Valor | IC95% (bootstrap pareado por PR, 10 mil, semente 20261105) |
+|---|---|---|
+| Precision | 0,3409 | 0,182 a 0,576 |
+| Recall | 0,2308 | 0,146 a 0,333 |
+| F1 | 0,2752 | 0,173 a 0,364 |
+
+Matriz por linha: TP 15, FP 29, FN 50, TN 690 (n = 784); acurácia 0,8992
+(prevalência de 8,3% de positivas, então a acurácia quase não discrimina).
+Detecções: 48 no total, 0 sem linha correspondente (taxa de alucinação 0),
+precisão da referência normativa 0,8667. Gate de PR: TP 12, FN 4, FP 3, TN 5.
+
+Por regra (linhas): layout 5 de 43 positivas detectadas (recall 0,1163,
+precision 0,5556); nomes 4 de 13 (recall 0,3077); comentários 3 de 4;
+recomendações 1 de 3; imports 1 de 1; espaços 1 de 1 (precision 0,20, com 4
+FP). A regra de layout concentra 43 das 65 positivas e determina o recall
+global baixo.
+
+Arquivos: `evaluation/dataset/teste_real/results_nenhum.json`,
+`llm_calls_nenhum.jsonl`, `run_nenhum.log`.
+
+Ressalvas a declarar:
+- **Truncamento.** 2 das 33 chamadas terminaram com `finish_reason=length`
+  (900 tokens): `kivy/core/video/video_android.py` e
+  `sphinx/builders/linkcheck.py`. A resposta pode ter sido cortada e afeta o
+  recall deste braço. O limite não pode mudar (mesmo valor nos três braços;
+  pré-registro). Reportar o número de casos `length` em todos os braços.
+- **Uma repetição, 24 PRs.** O IC reflete a variação entre PRs, não a do
+  modelo. Os 24 PRs vêm de 11 projetos; só 10 das 23 normas têm positivas.
+- **Sem comparação isolada.** Os braços RAG e oráculo rodaram em 2026-11-08
+  (seções seguintes). O resultado deste braço isolado não permite afirmar nada
+  sobre o efeito do contexto.
+- **Linha de base de conhecimento prévio.** O modelo conhece a PEP 8; o F1 de
+  0,2752 sem contexto mostra o que ele detecta só com esse conhecimento neste
+  conjunto, com recall baixo sobretudo em layout.
+
+## Resultados (2026-11-08)
+
+### Braço RAG
+
+Segunda execução do sistema sobre o conjunto congelado (hash do
+`test_dataset.json` conferido antes e depois: `1fd89140...6537`). Mesmos 24 PRs,
+33 arquivos, 784 linhas na matriz e 65 positivas. `qwen/qwen3.8-27b`,
+temperatura 0, `max_tokens` 900, prompt neutro, uma repetição, uma chamada por
+arquivo (33 chamadas). Contexto: até 8 chunks da busca híbrida sobre a coleção
+`pep8_chunks` (43 chunks no corpus). Nenhum 429. Nenhum prompt, regra, rótulo
+ou métrica foi alterado. Tokens: 136.068 no total (131.006 de entrada).
+
+| Métrica | Valor | IC95% (bootstrap pareado por PR, 10 mil, semente 20261105) |
+|---|---|---|
+| Precision | 0,3611 | 0,143 a 0,593 |
+| Recall | 0,2000 | 0,073 a 0,304 |
+| F1 | 0,2574 | 0,103 a 0,368 |
+
+Matriz por linha: TP 13, FP 23, FN 52, TN 696 (n = 784); acurácia 0,9043.
+Detecções: 48 no total, 0 sem linha correspondente (taxa de alucinação 0),
+precisão da referência normativa 1,0000 (13 de 13). Gate de PR: TP 8, FN 8,
+FP 3, TN 5.
+
+Por regra (linhas): layout 8 de 43 positivas detectadas (recall 0,1860,
+precision 0,8000); nomes 2 de 13 (recall 0,1538, precision 0,4000); comentários
+0 de 4; recomendações 1 de 3; imports 1 de 1; espaços 1 de 1 (precision 0,50).
+
+Diferença pareada, RAG menos sem contexto (IC95% por bootstrap sobre PRs):
+
+| Métrica | Diferença | IC95% | P(dif > 0) |
+|---|---|---|---|
+| Precision | +0,0202 | -0,2365 a +0,2579 | 0,522 |
+| Recall | -0,0308 | -0,1875 a +0,0896 | 0,296 |
+| F1 | -0,0178 | -0,1820 a +0,1076 | 0,394 |
+
+Os três ICs contêm zero: neste conjunto não há diferença detectável entre
+RAG e sem contexto. O gate de PR piorou (12 para 8 PRs violadores bloqueados,
+FP e TN iguais), mas é contagem sobre 16 PRs e não tem IC aqui.
+
+Arquivos: `evaluation/dataset/teste_real/results_rag.json`,
+`llm_calls_rag.jsonl`, `run_rag.log`.
+
+Ressalvas a declarar:
+- **Truncamento.** 3 das 33 chamadas terminaram com `finish_reason=length`
+  (900 tokens): `kivy/mobile/_platform/ios.py`, `IPython/core/historyapp.py` e
+  `networkx/algorithms/perfect_graph.py`. No braço sem contexto foram 2, em
+  outros arquivos (`video_android.py`, `linkcheck.py`). Os conjuntos truncados
+  diferem entre os braços, então parte da diferença pode vir do corte e não do
+  contexto. O efeito não foi medido.
+- **Mudança por regra sem poder estatístico.** Comentários foram de 3 de 4
+  (sem contexto) para 0 de 4 (RAG), layout de 5 para 8 de 43 e nomes de 4 para
+  2 de 13. São contagens pequenas, uma repetição, e não há teste por regra.
+- **Corpus pequeno.** O RAG envia até 8 de 43 chunks da PEP 8 (cerca de 19%);
+  no guia fictício eram 8 de 19 (cerca de 42%). A proporção não é a mesma entre
+  conjuntos.
+- **Uma repetição, 24 PRs.** O IC reflete a variação entre PRs, não a do
+  modelo.
+- **Oráculo.** Rodou depois, na seção seguinte.
+
+### Análise dos falsos positivos (2026-11-08, exploratória)
+
+Posterior aos resultados; não altera o sistema nem as métricas. Dos 23 FP do RAG: 15 de comprimento de linha, 5 de indentação, 2 de anotação (`n : int or None` em docstring *numpydoc*) e 1 de exceção. Nove dos 15 de comprimento estão em duas docstrings (RT-007, RT-021), com o bloco quase todo sinalizado e linhas de 34 a 72 caracteres; 6 são erro de contagem de colunas (linhas de 53 a 79). Sem contexto: 17 de 29 FP de indentação, 1 de comprimento. Oráculo: 9 de 16 de comprimento. Das 48 detecções do RAG, 12 caem em linhas que o Ruff marca fora das 23 normas (10 W505) e ficam fora da matriz; contando-as como acerto, a Precision seria 0,5208 (RAG), 0,3958 (sem contexto) e 0,7091 (oráculo). Decomposição aritmética da queda de 0,8765 (desenvolvimento) para 0,3611: com o Recall do desenvolvimento, 0,67; com a taxa de FP do desenvolvimento (1,2% contra 3,2%), 0,59; com os dois, 0,84. FP em 8 de 24 PRs (máximo 5 em RT-021) contra 6 de 25 no desenvolvimento (máximo 2). Gate: 3 de 8 PRs limpos sinalizados contra 4 de 5.
+
+### Braço oráculo
+
+Terceira execução sobre o conjunto congelado (hash do `test_dataset.json`
+conferido antes e depois: `1fd89140...6537`). Mesmos 24 PRs, 33 arquivos, 784
+linhas na matriz e 65 positivas; `qwen/qwen3.8-27b`, temperatura 0,
+`max_tokens` 900, prompt neutro, uma repetição, uma chamada por arquivo (33
+chamadas). Contexto: só os chunks das normas que o gabarito rotulou como
+violadas no arquivo; arquivo sem violação rotulada recebe contexto vazio.
+Tokens: 42.810 no total (37.116 de entrada). Houve 429 de limite por minuto,
+reenviados pelo backoff; as 33 chamadas foram concluídas. Nenhum prompt, regra,
+rótulo ou métrica foi alterado.
+
+| Métrica | Valor | IC95% (bootstrap pareado por PR, 10 mil, semente 20261105) |
+|---|---|---|
+| Precision | 0,6667 | 0,422 a 0,860 |
+| Recall | 0,4923 | 0,327 a 0,647 |
+| F1 | 0,5664 | 0,391 a 0,698 |
+
+Matriz por linha: TP 32, FP 16, FN 33, TN 703 (n = 784); acurácia 0,9375.
+Detecções: 55 no total, 0 sem linha correspondente (taxa de alucinação 0),
+precisão da referência normativa 0,9688. Gate de PR: TP 14, FN 2, FP 3, TN 5.
+
+Por regra (linhas), positivas detectadas (recall; precision): layout 18 de 43
+(0,4186; 0,8571); nomes 5 de 13 (0,3846; 0,8333); comentários 4 de 4 (1,0;
+1,0); recomendações 3 de 3 (1,0; 1,0); imports 1 de 1; espaços 1 de 1 (1,0;
+1,0).
+
+Diferenças pareadas (primeiro menos segundo; IC95% por bootstrap sobre PRs):
+
+| Comparação | Precision | Recall | F1 |
+|---|---|---|---|
+| Oráculo menos sem contexto | +0,3258 (0,069 a 0,537) | +0,2615 (0,100 a 0,386) | +0,2911 (0,141 a 0,400) |
+| Oráculo menos RAG | +0,3056 (0,157 a 0,512) | +0,2923 (0,141 a 0,515) | +0,3089 (0,162 a 0,528) |
+| RAG menos sem contexto | +0,0202 (-0,237 a 0,258) | -0,0308 (-0,188 a 0,090) | -0,0178 (-0,182 a 0,108) |
+
+Os ICs das duas diferenças do oráculo excluem zero; o da diferença RAG menos
+sem contexto contém zero.
+
+Arquivos: `evaluation/dataset/teste_real/results_oraculo.json`,
+`llm_calls_oraculo.jsonl`, `run_oraculo.log`.
+
+Ressalvas a declarar:
+- **O oráculo é limite superior e usa o gabarito.** Ele recebe o texto das
+  normas que o gabarito marcou como violadas no arquivo e contexto vazio nos
+  arquivos sem violação rotulada. Isso entrega uma dica de nível de arquivo
+  além do texto da norma. A diferença para o RAG mistura o efeito de acertar o
+  trecho com o da dica; o experimento não separa as duas causas. Não
+  descreve um sistema realizável.
+- **Truncamento.** 2 das 33 chamadas terminaram com `finish_reason=length`:
+  `IPython/core/historyapp.py` e `networkx/algorithms/perfect_graph.py` (as
+  mesmas duas também truncaram no RAG). Os conjuntos truncados diferem entre os
+  três braços (sem contexto 2, RAG 3, oráculo 2); o efeito não foi medido.
+- **Uma repetição, 24 PRs, 10 de 23 normas com positivas; 43 das 65 positivas
+  são de layout.** O IC mede a variação entre PRs, não a do modelo, e não há
+  correção para comparações múltiplas.
+- **Por regra sem poder estatístico.** Contagens pequenas.
+
 ## Arquivos
 
 - `docs/PREREGISTRO-TESTE-REAL.md`, `docs/RELATORIO-TESTE-REAL.md`
