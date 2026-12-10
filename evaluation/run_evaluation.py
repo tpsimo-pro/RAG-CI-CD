@@ -48,6 +48,9 @@ sys.path.insert(0, str(_PROJECT_ROOT))
 
 import groq  # noqa: E402
 
+from evaluation.bracos import BRACOS, chunks_da_pep8, contexto_do_braco  # noqa: E402
+from evaluation.dataset.norms import normas_do_chunk  # noqa: E402
+from evaluation.guia_ficticio.catalogo import regras_do_chunk  # noqa: E402
 from evaluation.metrics import (  # noqa: E402
     TARGET_F1,
     TARGET_PRECISION,
@@ -193,6 +196,10 @@ def _build_file_diff(file_data: dict) -> FileDiff:
 
 def _build_pipeline(
     sem_recuperacao: bool = False,
+    reasoning_effort: str | None = None,
+    log_chamadas: Path | None = None,
+    prompt_set: str | None = None,
+    com_retriever: bool = True,
 ) -> tuple[Retriever | None, LLMClient]:
     """
     Instancia os componentes reais do sistema via `rag_reviewer/`.
@@ -205,7 +212,7 @@ def _build_pipeline(
     Com `sem_recuperacao` (linha de base sem RAG) não há embedder nem Qdrant:
     o retriever é `None` e o LLM usa os prompts `*_sem_rag.txt`.
     """
-    if sem_recuperacao:
+    if sem_recuperacao or not com_retriever:
         retriever = None
     else:
         embedder = Embedder()
@@ -225,7 +232,14 @@ def _build_pipeline(
     # com folga sob o teto de 1000 e é generoso para uma lista de violações
     # em JSON de um diff de PR (poucas centenas de tokens observados nos
     # runs concluídos até aqui).
-    llm = LLMClient(temperature=0.0, max_tokens=900, sem_recuperacao=sem_recuperacao)
+    llm = LLMClient(
+        temperature=0.0,
+        max_tokens=900,
+        sem_recuperacao=sem_recuperacao,
+        reasoning_effort=reasoning_effort,
+        call_log_path=log_chamadas,
+        prompt_set=prompt_set,
+    )
     return retriever, llm
 
 
@@ -313,12 +327,43 @@ _PROMPT_FILES_SEM_RAG = (
 )
 
 
-def _config_fingerprint(dataset_path: Path, sem_recuperacao: bool = False) -> str:
-    """sha256 do conteúdo do dataset e dos prompts da variante em uso."""
+_PROMPT_FILES_NEUTRO = (
+    _PROJECT_ROOT / "rag_reviewer" / "prompts" / "system_prompt_neutro.txt",
+    _PROJECT_ROOT / "rag_reviewer" / "prompts" / "review_template_neutro.txt",
+)
+_PROMPT_FILES_FICTICIO = (
+    _PROJECT_ROOT / "rag_reviewer" / "prompts" / "system_prompt_ficticio.txt",
+    _PROJECT_ROOT / "rag_reviewer" / "prompts" / "review_template_ficticio.txt",
+)
+
+# Catalogo que liga um chunk do corpus as normas que ele enuncia (braco oraculo).
+_CATALOGOS = {"pep8": normas_do_chunk, "ficticio": regras_do_chunk}
+
+
+def _config_fingerprint(
+    dataset_path: Path, sem_recuperacao: bool = False, variante: str = ""
+) -> str:
+    """
+    sha256 do conteúdo do dataset e dos prompts da variante em uso.
+
+    `variante` ("braco|prompt_set") separa checkpoints de bracos diferentes
+    que usam o mesmo conjunto de prompts; vazia nas execuções antigas, o que
+    preserva o fingerprint delas.
+    """
     digest = hashlib.sha256()
-    prompts = _PROMPT_FILES_SEM_RAG if sem_recuperacao else _PROMPT_FILES
+    if "|ficticio" in variante:
+        prompts = _PROMPT_FILES_FICTICIO
+    elif "|neutro" in variante:
+        prompts = _PROMPT_FILES_NEUTRO
+    else:
+        prompts = _PROMPT_FILES_SEM_RAG if sem_recuperacao else _PROMPT_FILES
     for path in (dataset_path, *prompts):
         digest.update(path.read_bytes())
+    # 3o campo da variante: caminho do corpus; o conteudo dele entra no hash.
+    partes = variante.split("|")
+    if len(partes) > 2 and partes[2]:
+        digest.update(Path(partes[2]).read_bytes())
+    digest.update(variante.encode("utf-8"))
     return digest.hexdigest()
 
 
@@ -331,7 +376,7 @@ def _line_result_from_dict(d: dict) -> LineResult:
 
 
 def _load_checkpoint(
-    dataset_path: Path, repeticoes: int, sem_recuperacao: bool = False
+    dataset_path: Path, repeticoes: int, sem_recuperacao: bool = False, variante: str = ""
 ) -> dict:
     """
     Carrega o checkpoint se existir e for compatível com esta execução
@@ -349,7 +394,8 @@ def _load_checkpoint(
         data.get("dataset_path") != str(dataset_path)
         or data.get("repeticoes") != repeticoes
         or data.get("schema") != _CHECKPOINT_SCHEMA
-        or data.get("fingerprint") != _config_fingerprint(dataset_path, sem_recuperacao)
+        or data.get("fingerprint")
+        != _config_fingerprint(dataset_path, sem_recuperacao, variante)
     ):
         return {}
     return data.get("completed_prs", {})
@@ -360,13 +406,14 @@ def _save_checkpoint(
     repeticoes: int,
     completed_prs: dict,
     sem_recuperacao: bool = False,
+    variante: str = "",
 ) -> None:
     """Escrita atômica (arquivo temporário + rename) — nunca deixa o checkpoint pela metade."""
     payload = {
         "schema": _CHECKPOINT_SCHEMA,
         "dataset_path": str(dataset_path),
         "repeticoes": repeticoes,
-        "fingerprint": _config_fingerprint(dataset_path, sem_recuperacao),
+        "fingerprint": _config_fingerprint(dataset_path, sem_recuperacao, variante),
         "completed_prs": completed_prs,
     }
     tmp = _CHECKPOINT_PATH.with_suffix(".json.tmp")
@@ -378,7 +425,15 @@ def _save_checkpoint(
 
 
 def run_evaluation(
-    dataset_path: Path, repeticoes: int, sem_recuperacao: bool = False
+    dataset_path: Path,
+    repeticoes: int,
+    sem_recuperacao: bool = False,
+    reasoning_effort: str | None = None,
+    log_chamadas: Path | None = None,
+    braco: str = "rag",
+    prompt_set: str | None = None,
+    corpus: Path | None = None,
+    catalogo: str = "pep8",
 ) -> tuple[AggregatedEvaluation, str, list[list[dict]]]:
     """
     Executa o RAG-Reviewer real contra todos os PRs do dataset, `repeticoes`
@@ -394,8 +449,27 @@ def run_evaluation(
         — o nome do modelo é registrado em `results.json` para
         reprodutibilidade: qual modelo produziu quais números.
     """
+    if braco not in BRACOS:
+        raise ValueError(f"braco invalido: {braco!r} (use um de {BRACOS})")
     dataset = _load_dataset(dataset_path)
-    retriever, llm = _build_pipeline(sem_recuperacao)
+    # Bracos novos sao identificados no checkpoint; as execucoes antigas
+    # (rag/producao e sem_recuperacao) mantem o fingerprint de antes.
+    if catalogo not in _CATALOGOS:
+        raise ValueError(f"catalogo invalido: {catalogo!r} (use um de {tuple(_CATALOGOS)})")
+    variante = f"{braco}|{prompt_set}" if (braco != "rag" or prompt_set) else ""
+    if corpus is not None:
+        variante = f"{variante or braco + '|' + str(prompt_set)}|{corpus}"
+    retriever, llm = _build_pipeline(
+        sem_recuperacao,
+        reasoning_effort,
+        log_chamadas,
+        prompt_set=prompt_set,
+        com_retriever=(braco == "rag"),
+    )
+    if braco in ("pep8-inteira", "oraculo"):
+        chunks_pep8 = chunks_da_pep8(corpus) if corpus else chunks_da_pep8()
+    else:
+        chunks_pep8 = []
 
     console.rule("[bold cyan]RAG-Reviewer — Avaliação (sistema real)[/bold cyan]")
     console.print(
@@ -410,7 +484,7 @@ def run_evaluation(
     per_repetition_hallucinations = [0] * repeticoes
     per_repetition_details: list[list[dict]] = [[] for _ in range(repeticoes)]
 
-    completed_prs = _load_checkpoint(dataset_path, repeticoes, sem_recuperacao)
+    completed_prs = _load_checkpoint(dataset_path, repeticoes, sem_recuperacao, variante)
     if completed_prs:
         console.log(
             f"[yellow]↺ Checkpoint encontrado:[/yellow] {len(completed_prs)} PR(s) já "
@@ -442,6 +516,17 @@ def run_evaluation(
                 contextos = [
                     RetrievedContext(file_diff=fd, chunks=[], query_text="")
                     for _, fd, _ in arquivos
+                ]
+            elif braco != "rag":
+                contextos = [
+                    contexto_do_braco(
+                        braco,
+                        fd,
+                        {a["sub_regra"] for a in f["added_lines"] if a["viola"]},
+                        chunks_pep8,
+                        _CATALOGOS[catalogo],
+                    )
+                    for f, fd, _ in arquivos
                 ]
             else:
                 contextos = [_retrieve_context(retriever, fd) for _, fd, _ in arquivos]
@@ -478,7 +563,9 @@ def run_evaluation(
                 _log_pr_repetition(rep, line_results)
 
             completed_prs[pr_id] = per_pr_reps
-            _save_checkpoint(dataset_path, repeticoes, completed_prs, sem_recuperacao)
+            _save_checkpoint(
+                dataset_path, repeticoes, completed_prs, sem_recuperacao, variante
+            )
 
         for rep, rep_data in enumerate(per_pr_reps):
             per_repetition_lines[rep].extend(
@@ -659,6 +746,7 @@ def _save_results(
     output_path: Path,
     details: list[list[dict]],
     sem_recuperacao: bool = False,
+    extra_config: dict | None = None,
 ) -> None:
     """Salva o conjunto completo de métricas em JSON para análise posterior."""
     published = agg.median_f1_repetition
@@ -671,6 +759,7 @@ def _save_results(
             "model": model,
             "temperature": 0.0,
             "sem_recuperacao": sem_recuperacao,
+            **(extra_config or {}),
         },
         "repetitions": [
             {
@@ -792,6 +881,54 @@ def _parse_args() -> argparse.Namespace:
             "chunks da PEP 8 (não usa Qdrant nem embedder)."
         ),
     )
+    parser.add_argument(
+        "--braco",
+        choices=BRACOS,
+        default="rag",
+        help=(
+            "Contexto normativo entregue ao LLM: rag (recuperado, padrão), nenhum, "
+            "pep8-inteira (todos os chunks) ou oraculo (só as normas rotuladas)."
+        ),
+    )
+    parser.add_argument(
+        "--prompts",
+        choices=("producao", "neutro", "ficticio"),
+        default="producao",
+        help=(
+            "neutro: mesmo prompt para todos os bracos, sem a regra de ignorar "
+            "o que não está no contexto (isola o efeito do contexto). "
+            "ficticio: o mesmo texto, citando o Guia de Estilo ACME-Py."
+        ),
+    )
+    parser.add_argument(
+        "--corpus",
+        type=Path,
+        default=None,
+        help="Markdown do corpus dos bracos pep8-inteira e oraculo (padrao: PEP 8).",
+    )
+    parser.add_argument(
+        "--catalogo",
+        choices=("pep8", "ficticio"),
+        default="pep8",
+        help="Catalogo que liga cada chunk as normas que ele enuncia (braco oraculo).",
+    )
+    parser.add_argument(
+        "--reasoning-effort",
+        default=None,
+        help=(
+            "Modo de raciocínio da Groq (ex.: none, default). Sem o argumento, "
+            "não envia o parâmetro e vale o padrão da API."
+        ),
+    )
+    parser.add_argument(
+        "--log-chamadas",
+        type=Path,
+        default=None,
+        help=(
+            "Arquivo JSONL que recebe, por chamada ao LLM, o arquivo revisado, "
+            "finish_reason e tokens (para checar truncamento por max_tokens)."
+        ),
+    )
     return parser.parse_args()
 
 
@@ -808,7 +945,15 @@ def main() -> None:
 
     try:
         aggregated, model, details = run_evaluation(
-            args.dataset, args.repeticoes, args.sem_recuperacao
+            args.dataset,
+            args.repeticoes,
+            args.sem_recuperacao,
+            args.reasoning_effort,
+            args.log_chamadas,
+            args.braco,
+            None if args.prompts == "producao" else args.prompts,
+            args.corpus,
+            args.catalogo,
         )
     except Exception as exc:  # noqa: BLE001 — erro fatal, sem fallback para mocks
         # show_locals=False: locals de LLMClient/VectorStore podem conter
@@ -830,6 +975,14 @@ def main() -> None:
         args.output,
         details,
         args.sem_recuperacao,
+        {
+            "braco": args.braco,
+            "prompts": args.prompts,
+            "corpus": str(args.corpus) if args.corpus else None,
+            "catalogo": args.catalogo,
+            "reasoning_effort": args.reasoning_effort,
+            "log_chamadas": str(args.log_chamadas) if args.log_chamadas else None,
+        },
     )
 
 

@@ -29,6 +29,12 @@ console = Console()
 # Diretório dos prompts — relativo a este arquivo, independe do cwd
 _PROMPTS_DIR = Path(__file__).parent / "prompts"
 
+# Conjuntos de prompt com bloco de trechos opcional: titulo do bloco por conjunto.
+_TITULOS_BLOCO = {
+    "neutro": "Trechos da PEP 8 fornecidos como referência",
+    "ficticio": "Trechos do guia de estilo fornecidos como referência",
+}
+
 # Severidades válidas: a PEP 8 é estilo, então não há CRITICAL nem bloqueio de PR
 _VALID_SEVERITIES = frozenset({"HIGH", "MEDIUM", "LOW"})
 
@@ -80,6 +86,9 @@ class LLMClient:
         max_tokens: int = 900,
         temperature: float | None = None,
         sem_recuperacao: bool = False,
+        reasoning_effort: str | None = None,
+        call_log_path: Path | None = None,
+        prompt_set: str | None = None,
     ) -> None:
         """
         Inicializa o cliente.
@@ -93,6 +102,15 @@ class LLMClient:
             sem_recuperacao: Usa os prompts da linha de base sem RAG
                 (``*_sem_rag.txt``), que não citam trechos recuperados. Só a
                 avaliação usa isso; o sistema em produção sempre recupera.
+            reasoning_effort: Modo de raciocínio da API da Groq (por exemplo
+                "none" ou "default"), enviado em ``extra_body``. ``None`` não
+                envia o parâmetro e vale o padrão da API.
+            call_log_path: Se informado, cada chamada acrescenta uma linha
+                JSON (arquivo, finish_reason, tokens) a esse arquivo.
+            prompt_set: Conjunto de prompts alternativo (``"neutro"`` usa
+                ``*_neutro.txt``): o mesmo texto para todos os bracos da
+                avaliacao, de modo que so o contexto varie. ``None`` mantem
+                os prompts de producao (ou ``*_sem_rag`` com ``sem_recuperacao``).
         """
         settings = get_settings()
         self._api_key = settings.groq_api_key
@@ -102,8 +120,18 @@ class LLMClient:
             temperature if temperature is not None else settings.llm_temperature
         )
         self._client = None  # lazy — importado em _get_client()
+        # Registro por chamada (arquivo, finish_reason, tokens), usado pela
+        # avaliacao para reportar truncamento por max_tokens e modo do modelo.
+        self.call_log: list[dict] = []
+        self._last_call: dict = {}
+        self._reasoning_effort = reasoning_effort
+        self._call_log_path = call_log_path
 
-        sufixo = "_sem_rag" if sem_recuperacao else ""
+        self._prompt_set = prompt_set
+        if prompt_set is not None:
+            sufixo = f"_{prompt_set}"
+        else:
+            sufixo = "_sem_rag" if sem_recuperacao else ""
         self._system_prompt = self._load_prompt(f"system_prompt{sufixo}.txt")
         self._review_template = self._load_prompt(f"review_template{sufixo}.txt")
 
@@ -145,6 +173,7 @@ class LLMClient:
         )
 
         raw_response = self._call_api(user_message)
+        self._registrar_chamada(context.file_diff.filename, raw_response)
         violations = self._parse_response(raw_response)
 
         console.log(
@@ -170,6 +199,12 @@ class LLMClient:
             f"[Fonte: {c['source']} | Seção: {c['section']}]\n{c['text']}"
             for c in context.chunks
         )
+        titulo = _TITULOS_BLOCO.get(getattr(self, "_prompt_set", None))
+        if titulo is not None:
+            # Mesmo template com e sem trechos: o bloco aparece so se houver contexto.
+            chunks_text = (
+                f"\n## {titulo}\n{chunks_text}\n" if context.chunks else ""
+            )
         return self._review_template.format(
             filename=context.file_diff.filename,
             added_lines="\n".join(context.file_diff.added_lines),
@@ -198,10 +233,28 @@ class LLMClient:
             if isinstance(obj, dict):
                 objetos.append(obj)
 
+    def _registrar_chamada(self, filename: str, raw_response: str) -> None:
+        """Guarda os metadados da ultima chamada (ver `call_log`)."""
+        if not hasattr(self, "call_log"):
+            self.call_log = []
+        entrada = dict(getattr(self, "_last_call", {}) or {})
+        entrada["filename"] = filename
+        entrada["max_tokens"] = self._max_tokens
+        entrada["response_chars"] = len(raw_response)
+        self.call_log.append(entrada)
+        caminho = getattr(self, "_call_log_path", None)
+        if caminho is not None:
+            caminho.parent.mkdir(parents=True, exist_ok=True)
+            with caminho.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(entrada, ensure_ascii=False) + "\n")
+
     def _call_api(self, user_message: str) -> str:
         """Chama a API da Groq e retorna o texto bruto da resposta."""
         client = self._get_client()
         try:
+            extra = {}
+            if getattr(self, "_reasoning_effort", None) is not None:
+                extra["extra_body"] = {"reasoning_effort": self._reasoning_effort}
             response = client.chat.completions.create(
                 model=self._model,
                 max_tokens=self._max_tokens,
@@ -210,8 +263,20 @@ class LLMClient:
                     {"role": "system", "content": self._system_prompt},
                     {"role": "user", "content": user_message},
                 ],
+                **extra,
             )
-            return response.choices[0].message.content.strip()
+            choice = response.choices[0]
+            usage = getattr(response, "usage", None)
+            self._last_call = {
+                "finish_reason": getattr(choice, "finish_reason", None),
+                "prompt_tokens": getattr(usage, "prompt_tokens", None),
+                "completion_tokens": getattr(usage, "completion_tokens", None),
+                "has_reasoning_field": bool(
+                    getattr(choice.message, "reasoning", None)
+                ),
+                "think_tag_in_content": "<think>" in (choice.message.content or ""),
+            }
+            return choice.message.content.strip()
         except Exception as exc:
             console.log(f"[bold red]Erro na API da Groq:[/bold red] {exc}")
             raise

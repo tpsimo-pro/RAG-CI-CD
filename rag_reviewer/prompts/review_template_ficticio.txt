@@ -1,0 +1,30 @@
+## Arquivo em revisão
+{filename}
+
+## Linhas adicionadas no PR
+```
+{added_lines}
+```
+{retrieved_chunks}
+## Tarefa
+Analise as linhas adicionadas e identifique violações ao Guia de Estilo
+ACME-Py.
+Quando a violação depender de um bloco de várias linhas, use em
+"line_content" a linha que abre o bloco (por exemplo, a linha "except ...:"),
+não as linhas do corpo.
+Se o texto do guia não decide o caso, use "ambiguous": true e severity "LOW";
+caso contrário use "ambiguous": false.
+
+Responda em JSON com o seguinte schema:
+{{
+  "violations": [
+    {{
+      "line_content": "trecho exato da linha violada",
+      "violation_description": "descrição objetiva da violação, no máximo 15 palavras",
+      "norm_reference": "seção do Guia de Estilo ACME-Py que a linha viola",
+      "severity": "HIGH | MEDIUM | LOW",
+      "suggestion": "como corrigir, no máximo 15 palavras",
+      "ambiguous": true | false
+    }}
+  ]
+}}
