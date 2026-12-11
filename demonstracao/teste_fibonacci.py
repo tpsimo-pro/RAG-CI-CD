@@ -1,4 +1,4 @@
-def fibONacci(n: int) -> int:
+def fibonacci(n: int) -> int:
     a, b = 0, 1
     for _ in range(n):
         a, b = b, a + b
@@ -6,4 +6,4 @@ def fibONacci(n: int) -> int:
 
 
 if __name__ == "__main__":
-    print([fibONacci(i) for i in range(10)])
+    print([fibonacci(i) for i in range(10)])
